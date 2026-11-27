@@ -37,3 +37,13 @@ ml/pytest-report.xml
 # Backend: profiles and chats saved as JSON where the backend runs (data, not code)
 backend/data/*
 !backend/data/.gitkeep
+
+# Terraform: providers, local state (bootstrap/) and per-person values. Commit
+# .terraform.lock.hcl so everyone and CI use the same provider versions.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+*.tfplan
