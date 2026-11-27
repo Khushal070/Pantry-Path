@@ -1,11 +1,7 @@
 # Infrastructure (Terraform)
 
-GCP infrastructure for Pantry Path. Two roots:
-
-| Root         | What it manages                                   | State                    |
-|--------------|---------------------------------------------------|--------------------------|
-| `bootstrap/` | The GCS bucket for Terraform state (run once)     | local, gitignored        |
-| `infra/`     | Everything else: APIs now; registry, Cloud Run, … | `gs://<project>-tfstate` |
+GCP infrastructure for Pantry Path. `infra/` is the Terraform root; state lives in a GCS
+bucket passed at init.
 
 No project ID is committed. Locally it comes from `infra/terraform.tfvars` (copy the
 `.example`); in CI it comes from `TF_VAR_project_id`.
@@ -27,18 +23,14 @@ GCP_PROJECT_ID=<project> bash infra/check-permissions.sh
 
 The script tests permissions at the project level. An account with `roles/owner` shows
 the `storage.buckets.*` / `storage.objects.*` checks as missing because Owner reaches
-buckets through per-bucket bindings. Applying `bootstrap/` is the real test for storage.
+buckets through per-bucket bindings.
 
-## First run
+## Usage
 
 ```bash
-cd infra/bootstrap
-terraform init
-terraform apply -var project_id=<project>          # creates <project>-tfstate
-
-cd ..                                               # infra/
+cd infra
 cp terraform.tfvars.example terraform.tfvars        # fill in project_id
-terraform init -backend-config="bucket=<project>-tfstate"
+terraform init -backend-config="bucket=<state-bucket>"
 terraform plan                                      # prints project + identity
 terraform apply
 ```
