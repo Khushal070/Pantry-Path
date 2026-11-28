@@ -7,9 +7,9 @@ terraform {
     }
   }
 
-  # The bucket is passed at init so no project ID is committed:
-  #   terraform init -backend-config="bucket=<project>-tfstate"
+  # Versioned bucket, created by hand once (not managed by Terraform)
   backend "gcs" {
+    bucket = "arched-catwalk-516022-d2-tfstate"
     prefix = "infra"
   }
 }
