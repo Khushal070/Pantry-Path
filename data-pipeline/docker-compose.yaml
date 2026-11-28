@@ -18,9 +18,10 @@
 # Linux only: run `echo "AIRFLOW_UID=$(id -u)" > .env` in this folder first, so files
 # the containers write stay owned by you. Docker Desktop on macOS handles this itself.
 #
-# Passwords: AIRFLOW_DB_PASSWORD (Postgres) and _AIRFLOW_WWW_USER_PASSWORD (the UI's admin
-# login) default to "airflow" for local use. On the GCP VM, scripts/gcp-compose.sh sets
-# both from Secret Manager; run compose through it there, never directly.
+# Secrets: AIRFLOW_DB_PASSWORD (Postgres) and _AIRFLOW_WWW_USER_PASSWORD (the UI's admin
+# login) default to "airflow", FERNET_KEY to none and AIRFLOW__API_AUTH__JWT_SECRET to a
+# fixed local value, for local use. On the GCP VM, scripts/gcp-compose.sh sets all four
+# from Secret Manager; run compose through it there, never directly.
 name: pantrypath
 
 x-airflow-common:
