@@ -36,9 +36,15 @@ resource "google_project_iam_member" "airflow_vm" {
   member  = google_service_account.airflow_vm.member
 }
 
-# Read only the database password secret, not every secret in the project
+# Read only Airflow's two password secrets (secrets.tf), not every secret in the project
 resource "google_secret_manager_secret_iam_member" "airflow_vm_db_password" {
   secret_id = google_secret_manager_secret.airflow_db_password.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.airflow_vm.member
+}
+
+resource "google_secret_manager_secret_iam_member" "airflow_vm_admin_password" {
+  secret_id = google_secret_manager_secret.airflow_admin_password.id
   role      = "roles/secretmanager.secretAccessor"
   member    = google_service_account.airflow_vm.member
 }
