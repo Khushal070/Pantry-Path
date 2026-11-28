@@ -16,16 +16,6 @@ Terraform uses Application Default Credentials: either your own login
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json   # never commit it
 ```
 
-Check that the account can manage the project's services (read-only):
-
-```bash
-GCP_PROJECT_ID=<project> bash infra/check-permissions.sh
-```
-
-The script tests permissions at the project level. An account with `roles/owner` shows
-the `storage.buckets.*` / `storage.objects.*` checks as missing because Owner reaches
-buckets through per-bucket bindings.
-
 ## Usage
 
 ```bash
