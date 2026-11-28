@@ -1,0 +1,22 @@
+# Overrides for the Airflow VM on GCP (infra/compute.tf). Used on top of the main file:
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.gcp.yaml up -d
+#
+# Local development doesn't use this file: plain `docker compose up` keeps the named volume.
+
+services:
+  postgres:
+    volumes:
+      # Postgres data on the VM's persistent data disk, mounted at /mnt/disks/data by the
+      # startup script (infra/scripts/airflow-vm-startup.sh). Compose merges volumes by
+      # target, so this replaces postgres-db-volume for the same container path.
+      #
+      # The postgres/ subfolder lives on the data disk itself (the disk root holds
+      # lost+found, which Postgres won't initialize over). create_host_path: false makes
+      # the container refuse to start if the disk isn't mounted, instead of quietly
+      # creating an empty folder on the boot disk and starting a fresh database there.
+      - type: bind
+        source: /mnt/disks/data/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
