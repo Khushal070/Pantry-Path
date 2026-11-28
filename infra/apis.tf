@@ -10,7 +10,8 @@ locals {
     "sts.googleapis.com",                  #   (token exchange)
     "artifactregistry.googleapis.com",     # container images
     "run.googleapis.com",                  # backend, frontend, model server
-    "secretmanager.googleapis.com",        # API keys (Kroger, LLM, SMTP)
+    "secretmanager.googleapis.com",        # API keys, the Airflow database password
+    "sqladmin.googleapis.com",             # Cloud SQL: Airflow's metadata database
     "storage.googleapis.com",              # DVC store, pipeline data
     "logging.googleapis.com",
     "monitoring.googleapis.com",
