@@ -13,6 +13,7 @@ locals {
     "secretmanager.googleapis.com",        # API keys, the Airflow database password
     "compute.googleapis.com",              # the Airflow VM
     "iap.googleapis.com",                  # SSH / Airflow UI tunnel to the VM
+    "oslogin.googleapis.com",              # SSH keys for OS Login (people and the deploy)
     "storage.googleapis.com",              # DVC store, pipeline data
     "logging.googleapis.com",
     "monitoring.googleapis.com",
