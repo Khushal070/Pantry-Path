@@ -23,7 +23,6 @@ resource "google_secret_manager_secret" "airflow_db_password" {
   replication {
     auto {}
   }
-  depends_on = [google_project_service.enabled]
 }
 
 resource "google_secret_manager_secret_version" "airflow_db_password" {
@@ -42,7 +41,6 @@ resource "google_secret_manager_secret" "airflow_admin_password" {
   replication {
     auto {}
   }
-  depends_on = [google_project_service.enabled]
 }
 
 resource "google_secret_manager_secret_version" "airflow_admin_password" {
@@ -60,7 +58,6 @@ resource "google_secret_manager_secret" "airflow_fernet_key" {
   replication {
     auto {}
   }
-  depends_on = [google_project_service.enabled]
 }
 
 resource "google_secret_manager_secret_version" "airflow_fernet_key" {
@@ -78,7 +75,6 @@ resource "google_secret_manager_secret" "airflow_jwt_secret" {
   replication {
     auto {}
   }
-  depends_on = [google_project_service.enabled]
 }
 
 resource "google_secret_manager_secret_version" "airflow_jwt_secret" {

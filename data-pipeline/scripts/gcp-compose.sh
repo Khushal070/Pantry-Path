@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Runs docker compose on the Airflow VM (infra/compute.tf) with the GCP override and
+# Runs docker compose on the Airflow VM (infra/modules/airflow-vm) with the GCP override and
 # Airflow's secrets from Secret Manager. Use it for every compose command on the VM:
 #
 #   scripts/gcp-compose.sh up -d --build
 #   scripts/gcp-compose.sh ps
 #   scripts/gcp-compose.sh logs -f airflow-scheduler
 #
-# The secrets (infra/secrets.tf) are read with the VM's service account and passed to
+# The secrets (infra/modules/airflow-secrets) are read with the VM's service account and passed to
 # compose as environment variables only: nothing is written to disk. Containers keep the
 # values they were created with, so Docker's restarts after a reboot don't need this.
 set -euo pipefail

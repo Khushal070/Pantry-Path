@@ -1,4 +1,4 @@
-# Overrides for the Airflow VM on GCP (infra/compute.tf). Used on top of the main file:
+# Overrides for the Airflow VM on GCP (infra/modules/airflow-vm). Used on top of the main file:
 #
 #   docker compose -f docker-compose.yaml -f docker-compose.gcp.yaml up -d
 #
@@ -8,7 +8,7 @@ services:
   # Tasks run in the scheduler (LocalExecutor); airflow-cli is for ad-hoc runs
   airflow-scheduler:
     environment:
-      # dvc-version pushes to the private production bucket (infra/storage.tf) with the
+      # dvc-version pushes to the private production bucket (infra/modules/dvc-bucket) with the
       # VM's service account; pulls still use the default remote in .dvc/config
       PANTRYPATH_DVC_REMOTE: production
   airflow-cli:
@@ -18,7 +18,7 @@ services:
   postgres:
     volumes:
       # Postgres data on the VM's persistent data disk, mounted at /mnt/disks/data by the
-      # startup script (infra/scripts/airflow-vm-startup.sh). Compose merges volumes by
+      # startup script (infra/modules/airflow-vm/scripts/airflow-vm-startup.sh). Compose merges volumes by
       # target, so this replaces postgres-db-volume for the same container path.
       #
       # The postgres/ subfolder lives on the data disk itself (the disk root holds

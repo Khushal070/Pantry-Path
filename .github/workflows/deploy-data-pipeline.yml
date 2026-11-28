@@ -1,16 +1,17 @@
 name: Deploy data pipeline
 
 # On a merge to main that changes the data pipeline: run its tests, then deploy the
-# merged commit to the Airflow VM (infra/compute.tf).
+# merged commit to the Airflow VM (infra/modules/airflow-vm).
 #
 # The deploy copies `git archive` of the commit to the VM over an IAP tunnel and runs
 # data-pipeline/scripts/gcp-deploy.sh there, which waits for DAG runs to finish, swaps
 # the code in the VM's repo copy and restarts Airflow (details in the script).
 #
-# Login to GCP is workload identity federation (infra/github.tf): no key is stored here,
-# and GCP only accepts tokens from this repository's main branch. Set in the repository
+# Login to GCP is workload identity federation (infra/modules/github-deploy): no key is
+# stored here, and GCP only accepts tokens from this repository's main branch. Set in the
+# repository
 # settings (Settings -> Secrets and variables -> Actions -> Variables), from
-# `terraform output github_actions` in infra/:
+# `terraform output github_actions` in infra/envs/production/:
 #   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT
 # Only merges should reach main: protect the branch so it requires a pull request.
 
@@ -60,7 +61,7 @@ jobs:
           ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
         run: |
           if [[ -z "$PROVIDER" || -z "$ACCOUNT" ]]; then
-            echo "::error::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT (terraform output github_actions in infra/)"
+            echo "::error::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT (terraform output github_actions in infra/envs/production/)"
             exit 1
           fi
 

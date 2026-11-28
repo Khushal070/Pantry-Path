@@ -11,7 +11,8 @@ terraform {
     }
   }
 
-  # Versioned bucket, created by hand once (not managed by Terraform)
+  # Versioned bucket, created by hand once (not managed by Terraform). The "infra"
+  # prefix predates envs/: kept so the existing state stays where it is.
   backend "gcs" {
     bucket = "arched-catwalk-516022-d2-tfstate"
     prefix = "infra"

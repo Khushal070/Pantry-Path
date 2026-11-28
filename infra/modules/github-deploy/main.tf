@@ -1,22 +1,15 @@
 # GitHub Actions -> GCP without key files: workload identity federation.
 #
 # GitHub's OIDC token is exchanged for short-lived credentials of pp-github-deploy.
-# The provider only accepts tokens from this repository's main branch, so workflows on
+# The provider only accepts tokens from one repository's main branch, so workflows on
 # other branches, forks and pull requests can't log in at all.
 #
 # pp-github-deploy can do one thing: SSH to the Airflow VM through IAP with sudo (to run
 # the deploy script). It has no access to the data bucket, secrets or anything else.
 
-variable "github_repository" {
-  type        = string
-  default     = "Khushal070/Pantry-Path"
-  description = "owner/name of the GitHub repository allowed to deploy"
-}
-
 resource "google_iam_workload_identity_pool" "github" {
   workload_identity_pool_id = "github"
   display_name              = "GitHub Actions"
-  depends_on                = [google_project_service.enabled]
 }
 
 resource "google_iam_workload_identity_pool_provider" "github" {
@@ -38,7 +31,6 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 resource "google_service_account" "github_deploy" {
   account_id   = "pp-github-deploy"
   display_name = "Pantry Path GitHub deploy"
-  depends_on   = [google_project_service.enabled]
 }
 
 # Workflows from the repository (main only, via the provider's condition) act as it
@@ -59,31 +51,23 @@ resource "google_project_iam_member" "github_deploy_compute_viewer" {
 
 # The IAP tunnel to this VM only
 resource "google_iap_tunnel_instance_iam_member" "github_deploy" {
-  instance = google_compute_instance.airflow.name
-  zone     = var.zone
+  instance = var.vm_instance_name
+  zone     = var.vm_zone
   role     = "roles/iap.tunnelResourceAccessor"
   member   = google_service_account.github_deploy.member
 }
 
 # OS Login with sudo on this VM only (the deploy script runs docker as root)
 resource "google_compute_instance_iam_member" "github_deploy_os_admin_login" {
-  instance_name = google_compute_instance.airflow.name
-  zone          = var.zone
+  instance_name = var.vm_instance_name
+  zone          = var.vm_zone
   role          = "roles/compute.osAdminLogin"
   member        = google_service_account.github_deploy.member
 }
 
 # OS Login requires it for a VM that runs as a service account
 resource "google_service_account_iam_member" "github_deploy_act_as_vm" {
-  service_account_id = google_service_account.airflow_vm.name
+  service_account_id = var.vm_service_account_name
   role               = "roles/iam.serviceAccountUser"
   member             = google_service_account.github_deploy.member
-}
-
-# Set these as GitHub repository variables (Settings -> Secrets and variables -> Actions)
-output "github_actions" {
-  value = {
-    GCP_WORKLOAD_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.github.name
-    GCP_DEPLOY_SERVICE_ACCOUNT     = google_service_account.github_deploy.email
-  }
 }

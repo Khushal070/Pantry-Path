@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys a release of the repo to the Airflow VM (infra/compute.tf) and restarts Airflow
+# Deploys a release of the repo to the Airflow VM (infra/modules/airflow-vm) and restarts Airflow
 # on it. Run as root on the VM by .github/workflows/deploy-data-pipeline.yml:
 #
 #   sudo bash gcp-deploy.sh <release.tar.gz> <commit-sha>
