@@ -18,6 +18,8 @@ on:
       - "shared/**"
       - "data/golden/**"
       - ".github/workflows/data-pipeline.yml"
+  # Run by deploy-data-pipeline.yml before it deploys
+  workflow_call:
 
 jobs:
   test:
