@@ -261,6 +261,8 @@ alerts:
 
 # Data versioning
 dvc:
+  # Where dvc-version pushes. PANTRYPATH_DVC_REMOTE overrides it: the Airflow VM sets
+  # "production" (docker-compose.gcp.yaml). Pulls use the default remote in .dvc/config.
   remote: pantrypath-gcs
   push: true
   tracked:

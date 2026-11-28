@@ -5,6 +5,16 @@
 # Local development doesn't use this file: plain `docker compose up` keeps the named volume.
 
 services:
+  # Tasks run in the scheduler (LocalExecutor); airflow-cli is for ad-hoc runs
+  airflow-scheduler:
+    environment:
+      # dvc-version pushes to the private production bucket (infra/storage.tf) with the
+      # VM's service account; pulls still use the default remote in .dvc/config
+      PANTRYPATH_DVC_REMOTE: production
+  airflow-cli:
+    environment:
+      PANTRYPATH_DVC_REMOTE: production
+
   postgres:
     volumes:
       # Postgres data on the VM's persistent data disk, mounted at /mnt/disks/data by the

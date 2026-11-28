@@ -6,3 +6,7 @@
     url = gs://pantry-path-dvc/dvcstore
 ['remote "pantrypath-public"']
     url = https://storage.googleapis.com/pantry-path-dvc/dvcstore
+['remote "production"']
+    url = gs://arched-catwalk-516022-d2-dvc/production/dvcstore
+['remote "staging"']
+    url = gs://arched-catwalk-516022-d2-dvc/staging/dvcstore

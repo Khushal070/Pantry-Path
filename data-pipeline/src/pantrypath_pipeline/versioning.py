@@ -4,12 +4,16 @@ This is the batch DAG's last data step. It never commits: `dvc add` writes a sma
 pointer file next to each output, and a person reviews and commits those with git, so
 every data version is tied to a code version. Without a DVC remote the data is still
 versioned in the local DVC cache; the step warns (and alerts) instead of failing.
+
+The push goes to PANTRYPATH_DVC_REMOTE when it's set (the Airflow VM sets "production"),
+else to dvc.remote in config/pipeline.yaml. Pulls use the repo's default remote.
 """
 
 import logging
 import os
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +25,9 @@ log = logging.getLogger(__name__)
 
 # This interpreter's DVC, so it works even when the venv isn't on PATH (as under Airflow)
 DVC = [sys.executable, "-m", "dvc"]
+
+# GCE's metadata server (by IP: it works inside containers whatever their DNS)
+GCE_METADATA = "http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/email"
 
 
 def dvc(*args: str, cwd: Path, timeout: int = 3600,
@@ -47,21 +54,44 @@ def dvc_settings(cwd: Path) -> dict[str, str]:
     )
 
 
+def on_gce(timeout: float = 1.0) -> bool:
+    """Whether this runs on a GCE VM (also inside its containers). Its metadata server then
+    hands out the VM service account's credentials, which DVC's GCS remote uses."""
+    request = urllib.request.Request(GCE_METADATA, headers={"Metadata-Flavor": "Google"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            # Only Google's server echoes the header (other clouds' metadata IPs don't)
+            return response.status == 200 and response.headers.get("Metadata-Flavor") == "Google"
+    except (OSError, ValueError):
+        return False
+
+
 def has_write_credentials(settings: dict[str, str], remote: str) -> bool:
-    """Whether a push to a GCS remote can authenticate. Anyone can pull from our
-    public bucket, but only the service account can push; graders' clones can't."""
+    """Whether a push to a GCS remote can authenticate: a key, a gcloud login, or the
+    service account of the GCE VM this runs on. Anyone can pull from our public bucket,
+    but read-only clones can't push."""
     if not settings.get(f"remote.{remote}.url", "").startswith("gs://"):
         return True  # local folders and other remotes: let dvc decide
     adc = Path.home() / ".config" / "gcloud" / "application_default_credentials.json"
     return bool(settings.get(f"remote.{remote}.credentialpath")
-                or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") or adc.is_file())
+                or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") or adc.is_file()
+                or on_gce())
 
 
 def find_remote(cwd: Path, preferred: str | None) -> str | None:
-    """The remote to push to: `preferred` if it is configured, else the default, else None."""
+    """The remote to push to: `preferred` if it is configured, else the default, else None.
+
+    PANTRYPATH_DVC_REMOTE, when set, replaces `preferred` and must be configured: a typo
+    there raises instead of quietly pushing to the default remote."""
     settings = dvc_settings(cwd)
     remotes = {key[len("remote."):-len(".url")] for key in settings
                if key.startswith("remote.") and key.endswith(".url")}
+    forced = os.environ.get("PANTRYPATH_DVC_REMOTE", "").strip()
+    if forced:
+        if forced not in remotes:
+            raise PipelineError(f"PANTRYPATH_DVC_REMOTE={forced!r} is not a DVC remote "
+                                f"(configured: {', '.join(sorted(remotes)) or 'none'})")
+        return forced
     if preferred in remotes:
         return preferred
     default = settings.get("core.remote")

@@ -15,6 +15,12 @@ def dvc(*args, cwd):
                    capture_output=True)
 
 
+@pytest.fixture(autouse=True)
+def no_forced_remote(monkeypatch):
+    """The Airflow VM sets PANTRYPATH_DVC_REMOTE; tests that want it set it themselves."""
+    monkeypatch.delenv("PANTRYPATH_DVC_REMOTE", raising=False)
+
+
 @pytest.fixture
 def alerts(monkeypatch):
     sent = []
@@ -108,6 +114,7 @@ def test_read_only_clone_skips_the_push_with_a_warning(repo_cfg, alerts, monkeyp
 ])
 def test_has_write_credentials(settings, env, expected, monkeypatch, tmp_path):
     monkeypatch.setattr(versioning.Path, "home", lambda: tmp_path)  # no gcloud login here
+    monkeypatch.setattr(versioning, "on_gce", lambda: False)
     monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
@@ -171,3 +178,58 @@ def test_pull_llm_cache_failure_warns_instead_of_failing(repo_cfg, alerts, monke
 
     assert result["pulled"] is False and "network unreachable" in result["reason"]
     assert [a[0] for a in alerts] == ["Saved LLM replies not pulled"]
+
+
+def test_a_gce_vm_counts_as_write_credentials(monkeypatch, tmp_path):
+    # The Airflow VM: no key or gcloud login, but its service account via the metadata server
+    monkeypatch.setattr(versioning.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setattr(versioning, "on_gce", lambda: True)
+    assert versioning.has_write_credentials({"remote.r.url": "gs://b/x"}, "r") is True
+
+
+class _Response:
+    def __init__(self, status, headers):
+        self.status, self.headers = status, headers
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+@pytest.mark.parametrize("outcome, expected", [
+    (_Response(200, {"Metadata-Flavor": "Google"}), True),
+    (_Response(200, {}), False),  # another cloud's metadata service on the same IP
+    (OSError("unreachable"), False),  # a laptop or CI runner
+])
+def test_on_gce(outcome, expected, monkeypatch):
+    def urlopen(request, timeout):
+        assert request.get_header("Metadata-flavor") == "Google"
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+    monkeypatch.setattr(versioning.urllib.request, "urlopen", urlopen)
+    assert versioning.on_gce() is expected
+
+
+def test_env_var_picks_the_push_remote(repo_cfg, alerts, tmp_path_factory, monkeypatch):
+    configured = tmp_path_factory.mktemp("configured")
+    production = tmp_path_factory.mktemp("production")
+    dvc("remote", "add", "pantrypath-gcs", str(configured), cwd=repo_cfg.home)
+    dvc("remote", "add", "production", str(production), cwd=repo_cfg.home)
+    monkeypatch.setenv("PANTRYPATH_DVC_REMOTE", "production")
+
+    result = versioning.run(repo_cfg)
+
+    assert result["pushed"] is True and result["remote"] == "production"
+    assert any(p.is_file() for p in production.rglob("*"))
+    assert not any(configured.rglob("*"))
+
+
+def test_env_var_naming_an_unknown_remote_fails(repo_cfg, alerts, monkeypatch):
+    dvc("remote", "add", "-d", "pantrypath-gcs", "/tmp/unused-store", cwd=repo_cfg.home)
+    monkeypatch.setenv("PANTRYPATH_DVC_REMOTE", "prodution")
+    with pytest.raises(PipelineError, match="prodution"):
+        versioning.run(repo_cfg)
