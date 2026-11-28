@@ -1,8 +1,8 @@
 # Custom-mode VPC for Pantry Path: subnets only where we create them, and no firewall
 # rules except our own (the "default" network opens SSH and RDP to the internet).
 #
-# With no rules, GCP blocks all ingress and allows all egress. Cloud SQL and Cloud Run
-# live outside the VPC: the VM reaches Cloud SQL through the Auth Proxy.
+# With no rules, GCP blocks all ingress and allows all egress. Cloud Run lives outside
+# the VPC.
 
 variable "subnet_cidr" {
   type        = string
