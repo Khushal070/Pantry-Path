@@ -12,6 +12,8 @@ locals {
     "run.googleapis.com",                  # backend, frontend, model server
     "secretmanager.googleapis.com",        # API keys, the Airflow database password
     "sqladmin.googleapis.com",             # Cloud SQL: Airflow's metadata database
+    "compute.googleapis.com",              # the Airflow VM
+    "iap.googleapis.com",                  # SSH / Airflow UI tunnel to the VM
     "storage.googleapis.com",              # DVC store, pipeline data
     "logging.googleapis.com",
     "monitoring.googleapis.com",
