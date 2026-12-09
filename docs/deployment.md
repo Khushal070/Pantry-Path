@@ -121,11 +121,11 @@ To redeploy production as it stands, run step 3 only. What each workflow does st
 
 ### A hosted LLM: Claude
 
-The project's hosted LLM is Claude (Anthropic); production uses Claude Haiku 5.5. Without its key the app runs A1, A2 and A3 on the model server, which is slow on Cloud Run's CPUs (a dish outside the catalog could take 20 s just to plan). With the key the app:
+The project's hosted LLM is Claude (Anthropic); production uses Claude Haiku 5.5 for "Ask a stronger model" only and runs A1, A2 and A3 on the model server. The model server is slow on Cloud Run's CPUs (a dish outside the catalog could take 20 s just to plan). With the key the app:
 - offers **"Not right? Ask a stronger model"**, which redoes a dish's ingredients (A2) on Claude when the shopper asks. Only the dish's name is sent.
-- runs **A1**, which reads the chat, on Claude (`app_a1_model = "api"`). That sends the shopper's messages: the dish, ZIP code, diet and allergens they typed.
-- runs **A2**, a dish's ingredients and the guided build's dish plan, on Claude (`app_a2_model = "api"`). Only the dish's name is sent.
-- runs **A3**, the shopping list writer, on Claude (`app_a3_model = "api"`). That sends A3's whole input: the store results (products, prices) and the shopper's diet, allergens and extras.
+- can run **A1**, which reads the chat, on Claude (`app_a1_model = "api"`). That sends the shopper's messages: the dish, ZIP code, diet and allergens they typed.
+- can run **A2**, a dish's ingredients and the guided build's dish plan, on Claude (`app_a2_model = "api"`). Only the dish's name is sent.
+- can run **A3**, the shopping list writer, on Claude (`app_a3_model = "api"`). That sends A3's whole input: the store results (products, prices) and the shopper's diet, allergens and extras.
 
 Verdicts still come from `diet_rules` either way. To set it up in production (someone with access to the project):
 
@@ -136,25 +136,25 @@ Verdicts still come from `diet_rules` either way. To set it up in production (so
      --replication-policy=automatic --project arched-catwalk-516022-d2
    ```
    To replace the key later: `printf '%s' "$KEY" | gcloud secrets versions add llm-api-key --data-file=- --project arched-catwalk-516022-d2`, then redeploy the app (step 4).
-3. **These variables' `default`s** in `infra/envs/production/variables.tf` (shown as name = value) set it up; change them by pull request to `main` (production deploys only `main`). Production runs A1, A2 and A3 on Claude Haiku 5.5:
+3. **These variables' `default`s** in `infra/envs/production/variables.tf` (shown as name = value) set it up; change them by pull request to `main` (production deploys only `main`). Production runs A1, A2 and A3 on the model server and "Ask a stronger model" on Claude Haiku 5.5:
    ```hcl
    app_llm_api_key_secret = "llm-api-key"      # turns on "Ask a stronger model"
    app_llm_provider       = "anthropic"        # Claude only (anything else fails validation)
    app_llm_model          = "claude-haiku-5-5" # empty: data-pipeline/config/pipeline.yaml's default (claude-opus-5-5)
-   app_a1_model           = "api"              # A1 on Claude ("local" keeps it on the model server)
-   app_a2_model           = "api"              # A2 and the dish plan on Claude
-   app_a3_model           = "api"              # A3 on Claude
+   app_a1_model           = "local"            # A1 on the model server ("api": on Claude)
+   app_a2_model           = "local"            # A2 and the dish plan on the model server
+   app_a3_model           = "local"            # A3 on the model server
    ```
 4. **Deploy the app**: `gh workflow run deploy-app.yml --ref main -f environment=production`. Its `terraform apply` lets the app's account read the secret and sets `LLM_API_KEY`, `LLM_PROVIDER`, `LLM_MODEL` and `PANTRYPATH_A1_MODEL` / `_A2_` / `_A3_` on the service.
 5. **Check it**:
    ```bash
    curl -fsS $URL/api/config | jq '{a1: .engine.a1_model, a2: .engine.a2_model, a3: .engine.a3_model, stronger: .stronger_model}'
-   # {"a1": "Claude (claude-haiku-5-5)", "a2": "Claude (claude-haiku-5-5)", "a3": "Claude (claude-haiku-5-5)",
+   # {"a1": "local", "a2": "local", "a3": "local",
    #  "stronger": {"available": true, "label": "Claude"}}
    ```
    `"local"` for a task set to `"api"` means the app found no usable key. Its log says why: look for `PANTRYPATH_A1_MODEL=api, but there is no hosted model` (or A2, A3).
 
-To move a task back to the model server, set its `app_aN_model = "local"` and redeploy; `app_llm_api_key_secret = ""` turns all of it off. Locally, the same switches are `PANTRYPATH_A1_MODEL=api` etc. in `.env`, next to `LLM_API_KEY`.
+To move a task to Claude, set its `app_aN_model = "api"` and redeploy (`"local"` moves it back); `app_llm_api_key_secret = ""` turns all of it off. Locally, the same switches are `PANTRYPATH_A1_MODEL=api` etc. in `.env`, next to `LLM_API_KEY`.
 
 ## 5. Verifying
 

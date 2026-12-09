@@ -60,7 +60,8 @@ variable "app_user_agent" {
 # Claude (Anthropic) is the project's hosted LLM. app_llm_api_key_secret turns on "Ask a
 # stronger model"; app_a1/a2/a3_model = "api" run A1 (reads the chat), A2 (a dish's
 # ingredients and the guided dish plan) and A3 (the shopping list) on it instead of the
-# model server, which is much slower on Cloud Run's CPUs.
+# model server, which is much slower on Cloud Run's CPUs. Production runs all three on the
+# model server ("local"); only "Ask a stronger model" uses Claude.
 
 variable "app_llm_api_key_secret" {
   type        = string
@@ -86,18 +87,18 @@ variable "app_llm_model" {
 
 variable "app_a1_model" {
   type        = string
-  default     = "api"
+  default     = "local"
   description = "local: A1 (reads the chat) on the model server; api: on the hosted LLM (needs app_llm_api_key_secret)"
 }
 
 variable "app_a2_model" {
   type        = string
-  default     = "api"
+  default     = "local"
   description = "local: A2 and the guided dish plan on the model server; api: on the hosted LLM (needs app_llm_api_key_secret)"
 }
 
 variable "app_a3_model" {
   type        = string
-  default     = "api"
+  default     = "local"
   description = "local: A3 on the model server; api: A3 on the hosted LLM (needs app_llm_api_key_secret)"
 }
